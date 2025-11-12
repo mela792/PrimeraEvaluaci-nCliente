@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Plato seleccionado</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 10px;
+      background-color: #fafafa;
+    }
+
+    h2 {
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    p {
+      font-size: 1.1em;
+      margin-bottom: 10px;
+    }
+
+    iframe {
+      width: 95%;
+      height: 400px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    button {
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+  </style>
+<h2>Plato seleccionado</h2>
+<p id="nombrePlato">Esperando plato...</p>
+<iframe id="wikiFrame" src=""></iframe>
+<br>
+<button id="btnCantidad">Añadir cantidad</button>
+<button onclick="window.close()">Cerrar</button>
+
+
+<script>
+let nombreActual = "";
+
+
+// ======= Función llamada desde la ventana principal =======
+function mostrarPlato(nombre, url) {
+nombreActual = nombre;
+
+
+// Mostrar el nombre del plato
+document.getElementById('nombrePlato').textContent = nombre;
+
+
+// Mostrar la página de Wikipedia en el iframe
+document.getElementById('wikiFrame').src = url;
+}
+
+
+// Hacer accesible desde window (por si el navegador aísla el scope)
+window.mostrarPlato = mostrarPlato;
+
+
+// ======= Botón para añadir cantidad =======
+document.getElementById("btnCantidad").addEventListener("click", () => {
+pedirCantidad();
+});
+
+
+// ======= Función que gestiona el prompt, validación y confirmación =======
+function pedirCantidad() {
+// Pedir cantidad
+let cantidad = prompt(`¿Cuántas unidades de "${nombreActual}" deseas añadir?`);
+
+
+if (cantidad === null) return; // Cancelado
+
+
+cantidad = cantidad.trim();
+
+
+// Validación entero positivo
+if (!/^\d+$/.test(cantidad) || parseInt(cantidad, 10) <= 0) {
+alert('Debes introducir un número entero positivo.');
+pedirCantidad();
+return;
+}
+
+
+// Confirmación
+let confirmar = confirm(`¿Añadir ${cantidad} unidad(es) de "${nombreActual}"?`);
+
+
+if (confirmar) {
+if (window.opener && typeof window.opener.actualizarCantidad === 'function') {
+window.opener.actualizarCantidad(nombreActual, cantidad);
+}
+alert(`${cantidad} unidad(es) de "${nombreActual}" añadidas.`);
+window.close();
+} else {
+// Repetir proceso si no confirma
+pedirCantidad();
+}
+}
+</script>
+</body>
+</html>

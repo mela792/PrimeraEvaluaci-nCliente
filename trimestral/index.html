@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inicio de sesión + Carta completa</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      display: flex;
+      min-height: 100vh;
+      background-color: #f5f5f5;
+    }
+
+    #panel-sesion {
+      width: 300px;
+      background-color: #fff;
+      padding: 20px;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    #contenido {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #fafafa;
+    }
+
+    #carta {
+      width: 80%;
+      height: 80%;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      padding: 30px;
+      overflow-y: auto;
+    }
+
+    #carta h2 {
+      text-align: center;
+      margin-top: 0;
+    }
+
+    ul {
+      list-style-type: none;
+      padding-left: 0;
+    }
+
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #eee;
+      padding: 10px 0;
+      font-size: 1.1em;
+    }
+
+    .cantidad {
+      color: #007bff;
+      font-weight: bold;
+      margin-left: 10px;
+    }
+
+    button {
+      padding: 6px 10px;
+      cursor: pointer;
+      background: #007bff;
+      border: none;
+      color: white;
+      border-radius: 4px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    form, #usuario-info {
+      border: 1px solid #ccc;
+      padding: 20px;
+      border-radius: 8px;
+      background: white;
+    }
+
+    input {
+      display: block;
+      width: 90%;
+      margin-bottom: 10px;
+      padding: 6px;
+    }
+
+    h1 {
+      margin-top: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Panel lateral -->
+  <aside id="panel-sesion">
+    <h1>Sesión</h1>
+    <div id="sesion"></div>
+  </aside>
+
+  <!-- Contenido principal -->
+  <main id="contenido"></main>
+
+  <script>
+    // ======= Funciones para manejar cookies =======
+    function setCookie(nombre, valor, dias) {
+      const fecha = new Date();
+      fecha.setTime(fecha.getTime() + (dias * 24 * 60 * 60 * 1000));
+      const expiracion = "expires=" + fecha.toUTCString();
+      document.cookie = nombre + "=" + encodeURIComponent(valor) + ";" + expiracion + ";path=/";
+    }
+
+    function getCookie(nombre) {
+      const nombreEQ = nombre + "=";
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        let c = cookies[i].trim();
+        if (c.indexOf(nombreEQ) === 0) {
+          return decodeURIComponent(c.substring(nombreEQ.length));
+        }
+      }
+      return null;
+    }
+
+    function deleteCookie(nombre) {
+      document.cookie = nombre + "=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
+    }
+
+    // ======= Render Sesión =======
+    function renderSesion() {
+      const contenedorSesion = document.getElementById("sesion");
+
+      // Asigna un valor a las variables usuario y email
+      let usuario = getCookie('usuario');
+      let email = localStorage.getItem('email');
+
+      if (usuario && email) {
+        contenedorSesion.innerHTML = `
+          <div id="usuario-info">
+            <p><strong>Usuario:</strong> ${usuario}</p>
+            <p><strong>Email:</strong> ${email}</p>
+            <button id="cerrarSesion">Cerrar sesión</button>
+          </div>
+        `;
+
+        // Event listener al botón de cerrar sesión
+        document.getElementById('cerrarSesion').addEventListener('click', cerrarSesion);
+
+      } else {
+        contenedorSesion.innerHTML = `
+          <form id="formLogin">
+            <label>Nombre de usuario:</label>
+            <input type="text" id="usuario" required>
+            <label>Correo electrónico:</label>
+            <input type="email" id="email" required>
+            <button type="submit">Iniciar sesión</button>
+          </form>
+        `;
+
+        // Event listener al formulario para gestionar el envío
+        document.getElementById('formLogin').addEventListener('submit', iniciarSesion);
+      }
+    }
+    // ======= Render Carta =======
+    function renderCarta() {
+      const contenedorCarta = document.getElementById("contenido");
+
+      // Asignar valores a ambas variables
+      let usuario = getCookie('usuario');
+      let email = localStorage.getItem('email');
+
+      if (usuario && email) {
+        const platos = [
+          "Pizza Margarita",
+          "Pasta Carbonara",
+          "Ensalada César",
+          "Paella Valenciana",
+          "Hamburguesa"
+        ];
+
+        let listaHTML = "";
+
+      // Recorre el array de platos y construye el HTML
+        platos.forEach(plato => {
+          const id = 'cant-' + plato.replace(/\s+/g, '');
+          listaHTML += `
+            <li>
+              <span>${plato}</span>
+              <span class="cantidad" id="${id}"></span>
+              <button class="btnAdd" data-plato="${plato}">Añadir</button>
+            </li>
+          `;
+        });
+
+        contenedorCarta.innerHTML = `
+          <div id="carta">
+            <h2>Carta del día</h2>
+            <ul>${listaHTML}</ul>
+          </div>
+        `;
+
+        // Asignar listeners a cada botón "Añadir"
+        document.querySelectorAll('.btnAdd').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            const nombrePlato = e.currentTarget.getAttribute('data-plato');
+            abrirPopup(nombrePlato);
+          });
+        });
+
+      } else {
+        contenedorCarta.innerHTML = `<p style="color:#666;">Inicia sesión para ver la carta del día.</p>`;
+      }
+    }
+
+    // ======= Función para abrir el popup y pasarle datos =======
+    function abrirPopup(nombrePlato) {
+      const ancho = 800;
+      const alto = 600;
+
+      const left = (screen.width / 2) - (ancho / 2);
+      const top = (screen.height / 2) - (alto / 2);
+
+      // URL de Wikipedia según plato
+      let urlWiki;
+      switch (nombrePlato) {
+        case 'Pizza Margarita':
+          urlWiki = 'https://es.wikipedia.org/';
+          break;
+        case 'Pasta Carbonara':
+          urlWiki = 'https://es.wikipedia.org/wiki/Carbonara';
+          break;
+        case 'Ensalada César':
+          urlWiki = 'https://es.wikipedia.org/wiki/Ensalada_c%C3%A9sar';
+          break;
+        case 'Paella Valenciana':
+          urlWiki = 'https://es.wikipedia.org/wiki/Paella_valenciana';
+          break;
+        case 'Hamburguesa':
+          urlWiki = 'https://es.wikipedia.org/wiki/Hamburguesa';
+          break;
+        default:
+          urlWiki = 'https://es.wikipedia.org/wiki/Wikipedia:Portada';
+      }
+
+      // Crear popup
+      let popup = window.open(
+        'popupPlato.html',
+        'popupPlato',
+      );
+
+      // Cuando cargue, pasarle los datos
+      popup.onload = () => {
+        if (popup && typeof popup.mostrarPlato === 'function') {
+          popup.mostrarPlato(nombrePlato, urlWiki);
+        }
+      };
+    }
+
+    // ======= Función llamada desde el popup =======
+    function actualizarCantidad(plato, cantidad) {
+      // Construir id destino
+      let id = 'cant-' + plato.replace(/\s+/g, '');
+
+      const elemento = document.getElementById(id);
+
+      // Si existe, actualizar su contenido
+      if (elemento) {
+        elemento.textContent = `(${cantidad} uds)`;
+      }
+    }
+
+    // ======= Iniciar sesión =======
+    function iniciarSesion(e) {
+      e.preventDefault();
+      const usuario = document.getElementById("usuario").value.trim();
+      const email = document.getElementById("email").value.trim();
+
+      // Comprobar campos
+      if (usuario && email) {
+        setCookie('usuario', usuario, 7);
+        localStorage.setItem('email', email);
+        renderSesion();
+        renderCarta();
+      } else {
+        alert('Debes completar ambos campos (usuario y correo).');
+      }
+    }
+
+    // ======= Cerrar sesión =======
+    function cerrarSesion() {
+      // Eliminar cookie y localStorage
+      deleteCookie('usuario');
+      localStorage.removeItem('email');
+
+      renderSesion();
+      renderCarta();
+    }
+
+    // ======= Inicialización =======
+    renderSesion();
+    renderCarta();
+  </script>
+</body>
+</html>
